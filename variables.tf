@@ -477,7 +477,7 @@ variable "enabled_cloudwatch_logs_exports" {
 variable "retention_in_days" {
   description = "The number of days to retain CloudWatch logs for the DB instance"
   type        = number
-  default     = 7
+  default     = 90
 }
 
 variable "cloudwatch_logs_retention_in_days" {

@@ -2,6 +2,8 @@ locals {
   create                    = var.create
   serverless                = var.engine_mode == "serverless"
   ignore_credentials        = var.replication_source_identifier != "" || var.snapshot_identifier != null
+  # Decided by the (non-ephemeral) version so that it can be used in non write-only arguments.
+  use_master_password_wo    = var.master_password_wo_version != null
   create_cluster_parameters = local.create && var.create_parameter_group && var.cluster_parameters != null
   create_db_parameters      = local.create && var.create_parameter_group && var.db_parameters      != null
   db_parameter_group_family = var.db_parameter_group_family != null ? var.db_parameter_group_family : var.parameter_group_family
@@ -24,7 +26,9 @@ resource "aws_rds_cluster" "this" {
   kms_key_id                            = var.kms_key_id
   database_name                         = var.database_name
   master_username                       = local.ignore_credentials ? null : var.master_username
-  master_password                       = local.ignore_credentials ? null : var.master_password
+  master_password                       = local.ignore_credentials || local.use_master_password_wo ? null : var.master_password
+  master_password_wo                    = local.ignore_credentials ? null : var.master_password_wo
+  master_password_wo_version            = local.ignore_credentials || !local.use_master_password_wo ? null : var.master_password_wo_version
   db_cluster_instance_class             = var.engine == "aurora-mysql" ? "" : var.db_cluster_instance_class
   final_snapshot_identifier             = null # DB 클러스터가 삭제될 때의 최종 DB 스냅샷의 이름 으로, 생략하면 최종 스냅샷이 생성되지 않습니다.
   skip_final_snapshot                   = true # DB 클러스터를 삭제하기 전에 최종 DB 스냅샷을 생성할지 여부를 결정합니다.

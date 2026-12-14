@@ -63,8 +63,24 @@ variable "master_username" {
 }
 
 variable "master_password" {
-  description = "Password for the master DB user. Note - when specifying a value here, 'create_random_password' should be set to `false`"
+  description = "Password for the master DB user. Stored in state. Prefer master_password_wo. Ignored when master_password_wo_version is set."
   type        = string
+  default     = null
+  sensitive   = true
+}
+
+variable "master_password_wo" {
+  description = "Write-only password for the master DB user. Accepts ephemeral values and is never stored in state/plan. Requires master_password_wo_version."
+  type        = string
+  default     = null
+  sensitive   = true
+  ephemeral   = true
+}
+
+variable "master_password_wo_version" {
+  description = "Version of master_password_wo. Increase it to apply a changed master_password_wo."
+  type        = number
+  default     = null
 }
 
 variable "db_cluster_instance_class" {

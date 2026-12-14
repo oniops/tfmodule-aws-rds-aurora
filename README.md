@@ -204,6 +204,39 @@ module "rds" {
 
 <br>
 
+- Write-only 인수(`master_password_wo`)로 마스터 비밀번호를 전달하면 비밀번호가 tfstate 와 plan 에 저장되지 않습니다. (Terraform >= 1.11.0 필요)
+  - `ephemeral` 리소스로 조회한 값을 `master_password_wo` 에 전달하고, `master_password_wo_version` 을 함께 지정해야 합니다.
+  - `master_password_wo_version` 이 지정되면 `master_password` 는 무시됩니다.
+  - 비밀번호를 변경하려면 `master_password_wo_version` 값을 증가시켜야 변경 사항이 반영됩니다.
+
+```hcl
+ephemeral "aws_ssm_parameter" "rds_password" {
+  arn             = "arn:aws:ssm:<region>:<account_id>:parameter/<project>/demo/rds/password"
+  with_decryption = true
+}
+
+module "rds" {
+  source                          = "git::https://github.com/oniops/tfmodule-aws-rds-aurora.git?ref=v1.3.9"
+  context                         = module.ctx.context
+  cluster_name                    = local.cluster_name
+  engine_version                  = "8.0.mysql_aurora.3.02.0"
+  master_username                 = "root"
+  master_password_wo              = ephemeral.aws_ssm_parameter.rds_password.value
+  master_password_wo_version      = 1
+  db_subnet_group_name            = "<your_db_subnet_group_name>"
+  rds_security_group_ids          = ["<your_security_group_id>"]
+  instance_class                  = "db.r6g.large"
+
+  instances = {
+    writer = {
+      promotion_tier = 0
+    }
+  }
+}
+```
+
+<br>
+
 ## Inputs
 
 <table>
@@ -289,10 +322,24 @@ module "rds" {
     </tr>
     <tr>
         <td>master_password</td>
-        <td>Password for the master DB user.</td>
+        <td>Password for the master DB user. Stored in state. Prefer `master_password_wo`. Ignored when `master_password_wo_version` is set.</td>
         <td>string</td>
-        <td></td>
-        <td>yes</td>
+        <td>null</td>
+        <td>no</td>
+    </tr>
+    <tr>
+        <td>master_password_wo</td>
+        <td>Write-only password for the master DB user. Accepts ephemeral values and is never stored in state/plan. Requires `master_password_wo_version`. (Terraform >= 1.11.0)</td>
+        <td>string</td>
+        <td>null</td>
+        <td>no</td>
+    </tr>
+    <tr>
+        <td>master_password_wo_version</td>
+        <td>Version of `master_password_wo`. Increase it to apply a changed `master_password_wo`. When set, `master_password` is ignored.</td>
+        <td>number</td>
+        <td>null</td>
+        <td>no</td>
     </tr>
     <tr>
         <td>backup_retention_period</td>
